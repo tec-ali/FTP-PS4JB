@@ -369,6 +369,33 @@ struct DownloadSheet: View {
                     }
                 }
 
+                if isPackage {
+                    Section {
+                        Button {
+                            install()
+                        } label: {
+                            HStack {
+                                Label("Direkt auf der PS4 installieren", systemImage: "shippingbox.and.arrow.backward")
+                                    .font(.headline)
+                                if installing {
+                                    Spacer()
+                                    ProgressView()
+                                }
+                            }
+                        }
+                        .disabled(installing)
+                        if let installMessage {
+                            Text(installMessage)
+                                .font(.footnote)
+                                .foregroundStyle(installFailed ? .red : .green)
+                        }
+                    } header: {
+                        Text("Empfohlen")
+                    } footer: {
+                        Text("Nutzt den „Remote Package Installer“ auf der PS4 (Port \(String(settings.installerPort))). Die App muss auf der PS4 geöffnet sein. Die PS4 lädt und installiert das Paket selbst – über dein Handy läuft dabei nichts. Klappt nur bei Links ohne Anmeldung/Cookies; sonst den FTP-Weg unten nutzen.")
+                    }
+                }
+
                 Section {
                     Button {
                         showFolderPicker = true
@@ -409,31 +436,7 @@ struct DownloadSheet: View {
                     }
                     .disabled(fileName.isEmpty || folder.isEmpty)
                 } footer: {
-                    Text("Die Datei wird aus dem Internet gelesen und gleichzeitig per FTP in den Zielordner geschrieben – sie belegt keinen Speicher auf dem iPhone. Lass die App dabei geöffnet.")
-                }
-
-                if isPackage {
-                    Section {
-                        Button {
-                            install()
-                        } label: {
-                            HStack {
-                                Label("Direkt auf der PS4 installieren", systemImage: "shippingbox.and.arrow.backward")
-                                if installing {
-                                    Spacer()
-                                    ProgressView()
-                                }
-                            }
-                        }
-                        .disabled(installing)
-                        if let installMessage {
-                            Text(installMessage)
-                                .font(.footnote)
-                                .foregroundStyle(installFailed ? .red : .green)
-                        }
-                    } footer: {
-                        Text("Nutzt den „Remote Package Installer“ auf der PS4 (Port \(String(settings.installerPort))). Die App muss auf der PS4 geöffnet sein. Die PS4 lädt das Paket selbst – das klappt nur bei Links ohne Anmeldung/Cookies.")
-                    }
+                    Text("Die Datei wird aus dem Internet gelesen und gleichzeitig per FTP in den Zielordner geschrieben – nichts wird auf dem Handy gespeichert. Danach liegt die Datei nur auf der PS4. Lass die App dabei geöffnet.")
                 }
             }
             .navigationTitle("Auf PS4 laden")
