@@ -3,7 +3,11 @@ name: iOS-App bauen
 on:
   push:
     branches: ["**"]
+    tags: ["v*"]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -49,3 +53,16 @@ jobs:
         with:
           name: build-log
           path: build.log
+
+      - name: Release erstellen (nur bei Tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: PS4 FTP ${{ github.ref_name }}
+          files: PS4FTP-unsigned.ipa
+          body: |
+            Unsignierte iOS-App (iOS 16+).
+
+            **Installation:** `PS4FTP-unsigned.ipa` herunterladen und mit AltStore, Sideloadly oder TrollStore auf dem iPhone installieren.
+
+            **Einrichtung:** Auf der PS4 den FTP-Server starten (GoldHEN, Port 2121). In der App unter Einstellungen die IP der PS4 eintragen und „Verbindung testen“ tippen. Den Zugriff aufs lokale Netzwerk erlauben.
