@@ -1,0 +1,130 @@
+import Foundation
+import Network
+
+/// Führt einen Block genau einmal aus (threadsicher). Wird benötigt, damit
+/// Continuations nicht mehrfach fortgesetzt werden.
+final class RunOnce {
+    private var done = false
+    private let lock = NSLock()
+
+    func run(_ block: () -> Void) {
+        lock.lock()
+        if done {
+            lock.unlock()
+            return
+        }
+        done = true
+        lock.unlock()
+        block()
+    }
+}
+
+/// Dünner async/await-Wrapper um `NWConnection` (TCP).
+final class TCPConnection {
+    let connection: NWConnection
+    private let queue: DispatchQueue
+
+    init(host: String, port: UInt16) {
+        let tcp = NWProtocolTCP.Options()
+        tcp.noDelay = true
+        tcp.connectionTimeout = 10
+        let params = NWParameters(tls: nil, tcp: tcp)
+        connection = NWConnection(
+            host: NWEndpoint.Host(host),
+            port: NWEndpoint.Port(rawValue: port) ?? 21,
+            using: params
+        )
+        queue = DispatchQueue(label: "ps4ftp.tcp.\(host).\(port)")
+    }
+
+    /// Baut die Verbindung auf und wartet, bis sie bereit ist.
+    func start(timeout: TimeInterval = 10) async throws {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            let once = RunOnce()
+            connection.stateUpdateHandler = { [weak self] state in
+                switch state {
+                case .ready:
+                    once.run { cont.resume() }
+                case .failed(let error):
+                    once.run { cont.resume(throwing: FTPError.connectionFailed(error.localizedDescription)) }
+                    self?.connection.cancel()
+                case .cancelled:
+                    once.run { cont.resume(throwing: FTPError.disconnected) }
+                default:
+                    // .waiting (z. B. während der Abfrage "Lokales Netzwerk") -> auf Timeout warten
+                    break
+                }
+            }
+            connection.start(queue: queue)
+            queue.asyncAfter(deadline: .now() + timeout) { [weak self] in
+                once.run {
+                    cont.resume(throwing: FTPError.timeout)
+                    self?.connection.cancel()
+                }
+            }
+        }
+    }
+
+    func send(_ data: Data) async throws {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            connection.send(content: data, completion: .contentProcessed { error in
+                if let error {
+                    cont.resume(throwing: FTPError.connectionFailed(error.localizedDescription))
+                } else {
+                    cont.resume()
+                }
+            })
+        }
+    }
+
+    /// Schließt die Schreibseite (TCP FIN) – signalisiert dem Server das Dateiende.
+    func sendEOF() async throws {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            connection.send(content: nil, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { error in
+                if let error {
+                    cont.resume(throwing: FTPError.connectionFailed(error.localizedDescription))
+                } else {
+                    cont.resume()
+                }
+            })
+        }
+    }
+
+    /// Liest Daten. Gibt `nil` zurück, wenn die Gegenseite die Verbindung geschlossen hat.
+    func receive(maxLength: Int = 256 * 1024, timeout: TimeInterval? = 30) async throws -> Data? {
+        while true {
+            let result: Data? = try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Data?, Error>) in
+                let once = RunOnce()
+                var timer: DispatchWorkItem?
+                if let timeout {
+                    let item = DispatchWorkItem { [weak self] in
+                        once.run { cont.resume(throwing: FTPError.timeout) }
+                        self?.connection.cancel()
+                    }
+                    timer = item
+                    queue.asyncAfter(deadline: .now() + timeout, execute: item)
+                }
+                connection.receive(minimumIncompleteLength: 1, maximumLength: maxLength) { data, _, isComplete, error in
+                    timer?.cancel()
+                    once.run {
+                        if let data, !data.isEmpty {
+                            cont.resume(returning: data)
+                        } else if isComplete {
+                            cont.resume(returning: nil)
+                        } else if let error {
+                            cont.resume(throwing: FTPError.connectionFailed(error.localizedDescription))
+                        } else {
+                            cont.resume(returning: Data())
+                        }
+                    }
+                }
+            }
+            if let result, result.isEmpty { continue }
+            return result
+        }
+    }
+
+    func cancel() {
+        connection.cancel()
+    }
+}
