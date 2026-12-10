@@ -1,0 +1,68 @@
+name: iOS-App bauen
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: XcodeGen installieren
+        run: brew install xcodegen
+
+      - name: Xcode-Projekt erzeugen
+        run: xcodegen generate
+
+      - name: App bauen (unsigniert)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project PS4FTP.xcodeproj \
+            -scheme PS4FTP \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build | tee build.log | grep -E "error:|warning: .*PS4FTP|BUILD" || true
+          test -d build/Build/Products/Release-iphoneos/PS4FTP.app
+
+      - name: IPA packen
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/PS4FTP.app Payload/
+          zip -qr PS4FTP-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PS4FTP-unsigned-ipa
+          path: PS4FTP-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: build.log
+
+      - name: Release erstellen (nur bei Tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: PS4 FTP ${{ github.ref_name }}
+          files: PS4FTP-unsigned.ipa
+          body: |
+            Unsignierte iOS-App (iOS 16+).
+
+            **Installation:** `PS4FTP-unsigned.ipa` herunterladen und mit AltStore, Sideloadly oder TrollStore auf dem iPhone installieren.
+
+            **Einrichtung:** Auf der PS4 den FTP-Server starten (GoldHEN, Port 2121). In der App unter Einstellungen die IP der PS4 eintragen und „Verbindung testen“ tippen. Den Zugriff aufs lokale Netzwerk erlauben.
