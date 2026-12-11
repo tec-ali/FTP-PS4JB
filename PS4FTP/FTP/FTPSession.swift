@@ -366,7 +366,7 @@ actor FTPSession {
 
         let text = String(decoding: raw, as: UTF8.self)
         let items = text
-            .split(whereSeparator: { $0 == "\n" || $0 == "\r" })
+            .split(whereSeparator: { $0.isNewline })
             .compactMap { Self.parseListLine(String($0), in: path) }
         return items.sorted { lhs, rhs in
             if lhs.isDirectory != rhs.isDirectory { return lhs.isDirectory }
