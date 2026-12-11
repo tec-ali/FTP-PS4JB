@@ -19,10 +19,17 @@ final class RunOnce {
     }
 }
 
+/// Merkt sich den letzten Fehler aus dem Zustand `.waiting`.
+final class ErrorBox {
+    var error: NWError?
+}
+
 /// Dünner async/await-Wrapper um `NWConnection` (TCP).
 final class TCPConnection {
     let connection: NWConnection
     private let queue: DispatchQueue
+    private let hostName: String
+    private let portNumber: UInt16
 
     init(host: String, port: UInt16) {
         let tcp = NWProtocolTCP.Options()
@@ -35,34 +42,70 @@ final class TCPConnection {
             using: params
         )
         queue = DispatchQueue(label: "ps4ftp.tcp.\(host).\(port)")
+        hostName = host
+        portNumber = port
     }
 
     /// Baut die Verbindung auf und wartet, bis sie bereit ist.
     func start(timeout: TimeInterval = 10) async throws {
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
             let once = RunOnce()
+            let lastWaiting = ErrorBox()
             connection.stateUpdateHandler = { [weak self] state in
+                guard let self else { return }
                 switch state {
                 case .ready:
                     once.run { cont.resume() }
                 case .failed(let error):
-                    once.run { cont.resume(throwing: FTPError.connectionFailed(error.localizedDescription)) }
-                    self?.connection.cancel()
+                    once.run { cont.resume(throwing: self.describe(error)) }
+                    self.connection.cancel()
+                case .waiting(let error):
+                    // Lokales Netzwerk verweigert oder Port geschlossen -> sofort melden
+                    if self.connection.currentPath?.unsatisfiedReason == .localNetworkDenied {
+                        once.run { cont.resume(throwing: FTPError.localNetworkDenied) }
+                        self.connection.cancel()
+                    } else if case .posix(let code) = error, code == .ECONNREFUSED {
+                        once.run { cont.resume(throwing: self.describe(error)) }
+                        self.connection.cancel()
+                    } else {
+                        // z. B. während der Abfrage "Lokales Netzwerk" -> auf Timeout warten
+                        lastWaiting.error = error
+                    }
                 case .cancelled:
                     once.run { cont.resume(throwing: FTPError.disconnected) }
                 default:
-                    // .waiting (z. B. während der Abfrage "Lokales Netzwerk") -> auf Timeout warten
                     break
                 }
             }
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + timeout) { [weak self] in
                 once.run {
-                    cont.resume(throwing: FTPError.timeout)
+                    if let self, let error = lastWaiting.error {
+                        cont.resume(throwing: self.describe(error))
+                    } else {
+                        cont.resume(throwing: FTPError.timeout)
+                    }
                     self?.connection.cancel()
                 }
             }
         }
+    }
+
+    private func describe(_ error: NWError) -> FTPError {
+        if connection.currentPath?.unsatisfiedReason == .localNetworkDenied {
+            return .localNetworkDenied
+        }
+        if case .posix(let code) = error {
+            switch code {
+            case .ECONNREFUSED:
+                return .connectionRefused(port: portNumber)
+            case .EHOSTUNREACH, .EHOSTDOWN, .ENETUNREACH, .ETIMEDOUT:
+                return .hostUnreachable(host: hostName)
+            default:
+                break
+            }
+        }
+        return .connectionFailed(error.localizedDescription)
     }
 
     func send(_ data: Data) async throws {

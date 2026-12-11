@@ -12,6 +12,9 @@ struct FTPConfig: Equatable {
 enum FTPError: LocalizedError {
     case connectionFailed(String)
     case timeout
+    case localNetworkDenied
+    case connectionRefused(port: UInt16)
+    case hostUnreachable(host: String)
     case disconnected
     case loginFailed(String)
     case unexpectedReply(command: String, code: Int, message: String)
@@ -23,7 +26,13 @@ enum FTPError: LocalizedError {
         case .connectionFailed(let msg):
             return "Verbindung fehlgeschlagen: \(msg)"
         case .timeout:
-            return "Zeitüberschreitung – ist die PS4 erreichbar und der FTP-Server gestartet?"
+            return "Zeitüberschreitung – keine Antwort von der PS4. Prüfe: lokales Netzwerk für PS4 FTP erlaubt (iPhone-Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk), PS4 an (nicht Ruhemodus), FTP-Server in GoldHEN aktiv, IP und Port richtig."
+        case .localNetworkDenied:
+            return "Kein Zugriff aufs lokale Netzwerk. Erlaube ihn unter iPhone-Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk → PS4 FTP und versuche es erneut."
+        case .connectionRefused(let port):
+            return "Die PS4 ist erreichbar, aber auf Port \(port) läuft kein FTP-Server. Starte den FTP-Server (GoldHEN → Einstellungen → Server → FTP) oder prüfe den Port."
+        case .hostUnreachable(let host):
+            return "Die PS4 (\(host)) ist im Netzwerk nicht erreichbar. Ist sie eingeschaltet (nicht im Ruhemodus), im selben WLAN und stimmt die IP?"
         case .disconnected:
             return "Die Verbindung wurde getrennt."
         case .loginFailed(let msg):
