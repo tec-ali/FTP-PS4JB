@@ -465,11 +465,16 @@ struct DownloadSheet: View {
         Task {
             defer { installing = false }
             do {
-                let result = try await RemoteInstaller.install(urls: [url],
+                // Weiterleitungen (z. B. GitHub → objects.githubusercontent.com) vorher auflösen
+                let finalURL = await RemoteInstaller.resolveRedirects(url)
+                let result = try await RemoteInstaller.install(urls: [finalURL],
                                                                host: settings.ftpConfig.host,
                                                                port: settings.installerPort)
                 installFailed = false
                 installMessage = tr("Installation gestartet%@ – Fortschritt in den PS4-Benachrichtigungen.", result.title.map { ": \($0)" } ?? "")
+            } catch let error as URLError where [.cannotConnectToHost, .timedOut, .networkConnectionLost, .cannotFindHost, .notConnectedToInternet].contains(error.code) {
+                installFailed = true
+                installMessage = tr("Der Remote Package Installer auf der PS4 antwortet nicht (Port %@). Öffne die App „Remote Package Installer“ auf der PS4 und lass sie im Vordergrund – oder nutze unten „Per FTP direkt auf die PS4 laden“ und installiere danach mit dem GoldHEN Package Installer.", String(settings.installerPort))
             } catch {
                 installFailed = true
                 installMessage = error.localizedDescription

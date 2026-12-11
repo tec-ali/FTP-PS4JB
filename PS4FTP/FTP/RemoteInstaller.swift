@@ -41,6 +41,23 @@ enum RemoteInstaller {
         return Result(taskId: json?["task_id"] as? Int, title: json?["title"] as? String)
     }
 
+    /// Folgt Weiterleitungen und gibt die endgültige Download-Adresse zurück.
+    /// Der Installer der PS4 kommt mit Weiterleitungen oft nicht klar.
+    static func resolveRedirects(_ url: URL) async -> URL {
+        var request = URLRequest(url: url, timeoutInterval: 15)
+        request.httpMethod = "GET"
+        request.setValue("bytes=0-0", forHTTPHeaderField: "Range")
+        do {
+            let (_, response) = try await URLSession.shared.data(for: request)
+            if let http = response as? HTTPURLResponse,
+               (200..<400).contains(http.statusCode),
+               let final = http.url {
+                return final
+            }
+        } catch {}
+        return url
+    }
+
     /// Prüft, ob der RPI erreichbar ist.
     static func isReachable(host: String, port: Int) async -> Bool {
         guard let url = URL(string: "http://\(host):\(port)/") else { return false }
