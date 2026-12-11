@@ -48,6 +48,14 @@ final class TCPConnection {
         portNumber = port
     }
 
+    /// Umhüllt eine bereits angenommene Verbindung (z. B. vom NWListener).
+    init(existing connection: NWConnection) {
+        self.connection = connection
+        queue = DispatchQueue(label: "ps4ftp.tcp.incoming")
+        hostName = "\(connection.endpoint)"
+        portNumber = 0
+    }
+
     /// Baut die Verbindung auf und wartet, bis sie bereit ist.
     func start(timeout: TimeInterval = 10) async throws {
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in

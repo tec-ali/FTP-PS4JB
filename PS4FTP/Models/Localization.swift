@@ -161,6 +161,12 @@ enum L10n {
         "Die Datei wird aus dem Internet gelesen und gleichzeitig per FTP in den Zielordner geschrieben – nichts wird auf dem Handy gespeichert. Danach liegt die Datei nur auf der PS4. Lass die App dabei geöffnet.":
             "The file is read from the internet and written to the destination folder via FTP at the same time – nothing is stored on your phone. Afterwards the file is only on the PS4. Keep the app open while it runs.",
         "Auf PS4 laden": "Send to PS4",
+        "Installation gestartet%@. Die PS4 lädt über dein iPhone – lass die App geöffnet, bis der Download auf der PS4 fertig ist.":
+            "Installation started%@. The PS4 is downloading through your iPhone – keep the app open until the download on the PS4 has finished.",
+        "Keine WLAN-Adresse gefunden. Ist das iPhone mit demselben WLAN wie die PS4 verbunden?":
+            "No Wi-Fi address found. Is the iPhone connected to the same Wi-Fi as the PS4?",
+        "Der Durchleit-Server konnte nicht gestartet werden: %@":
+            "Couldn't start the relay server: %@",
         "Der Remote Package Installer auf der PS4 antwortet nicht (Port %@). Öffne die App „Remote Package Installer“ auf der PS4 und lass sie im Vordergrund – oder nutze unten „Per FTP direkt auf die PS4 laden“ und installiere danach mit dem GoldHEN Package Installer.":
             "The Remote Package Installer on the PS4 isn't responding (port %@). Open the “Remote Package Installer” app on the PS4 and keep it in the foreground – or use “Send directly to the PS4 via FTP” below and install afterwards with the GoldHEN Package Installer.",
         "Installation gestartet%@ – Fortschritt in den PS4-Benachrichtigungen.":

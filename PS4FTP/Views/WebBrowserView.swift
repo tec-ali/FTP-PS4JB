@@ -462,23 +462,46 @@ struct DownloadSheet: View {
         guard let url = download.request.url else { return }
         installing = true
         installMessage = nil
+        let host = settings.ftpConfig.host
+        let port = settings.installerPort
+        let name = BrowserState.cleanFileName(fileName)
         Task {
             defer { installing = false }
             do {
-                // Weiterleitungen (z. B. GitHub → objects.githubusercontent.com) vorher auflösen
-                let finalURL = await RemoteInstaller.resolveRedirects(url)
-                let result = try await RemoteInstaller.install(urls: [finalURL],
-                                                               host: settings.ftpConfig.host,
-                                                               port: settings.installerPort)
+                let (result, viaPhone) = try await installWithFallbacks(url: url, name: name, host: host, port: port)
                 installFailed = false
-                installMessage = tr("Installation gestartet%@ – Fortschritt in den PS4-Benachrichtigungen.", result.title.map { ": \($0)" } ?? "")
+                let title = result.title.map { ": \($0)" } ?? ""
+                installMessage = viaPhone
+                    ? tr("Installation gestartet%@. Die PS4 lädt über dein iPhone – lass die App geöffnet, bis der Download auf der PS4 fertig ist.", title)
+                    : tr("Installation gestartet%@ – Fortschritt in den PS4-Benachrichtigungen.", title)
             } catch let error as URLError where [.cannotConnectToHost, .timedOut, .networkConnectionLost, .cannotFindHost, .notConnectedToInternet].contains(error.code) {
                 installFailed = true
-                installMessage = tr("Der Remote Package Installer auf der PS4 antwortet nicht (Port %@). Öffne die App „Remote Package Installer“ auf der PS4 und lass sie im Vordergrund – oder nutze unten „Per FTP direkt auf die PS4 laden“ und installiere danach mit dem GoldHEN Package Installer.", String(settings.installerPort))
+                installMessage = tr("Der Remote Package Installer auf der PS4 antwortet nicht (Port %@). Öffne die App „Remote Package Installer“ auf der PS4 und lass sie im Vordergrund – oder nutze unten „Per FTP direkt auf die PS4 laden“ und installiere danach mit dem GoldHEN Package Installer.", String(port))
             } catch {
                 installFailed = true
                 installMessage = error.localizedDescription
             }
         }
+    }
+
+    /// 1. Original-Link, 2. aufgelöster Link, 3. Durchleitung über das iPhone (kurzer http-Link).
+    private func installWithFallbacks(url: URL, name: String, host: String, port: Int) async throws -> (RemoteInstaller.Result, Bool) {
+        if url.scheme?.lowercased() == "http" {
+            if let result = try? await RemoteInstaller.install(urls: [url], host: host, port: port) {
+                return (result, false)
+            }
+        } else {
+            do {
+                return (try await RemoteInstaller.install(urls: [url], host: host, port: port), false)
+            } catch is RemoteInstaller.InstallerError {
+                let resolved = await RemoteInstaller.resolveRedirects(url)
+                if resolved != url,
+                   let result = try? await RemoteInstaller.install(urls: [resolved], host: host, port: port) {
+                    return (result, false)
+                }
+            }
+        }
+        let local = try await StreamingProxyServer.shared.register(download.request, fileName: name)
+        return (try await RemoteInstaller.install(urls: [local], host: host, port: port), true)
     }
 }
