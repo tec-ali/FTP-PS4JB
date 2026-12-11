@@ -13,6 +13,12 @@ final class AppSettings: ObservableObject {
     @Published var homePage: String { didSet { defaults.set(homePage, forKey: "homePage") } }
     @Published var recentFolders: [String] { didSet { defaults.set(recentFolders, forKey: "recentFolders") } }
     @Published var bookmarks: [String] { didSet { defaults.set(bookmarks, forKey: "bookmarks") } }
+    @Published var language: AppLanguage {
+        didSet {
+            defaults.set(language.rawValue, forKey: "language")
+            L10n.language = language
+        }
+    }
 
     init() {
         host = defaults.string(forKey: "host") ?? "192.168.1.50"
@@ -24,6 +30,8 @@ final class AppSettings: ObservableObject {
         homePage = defaults.string(forKey: "homePage") ?? "https://www.google.com"
         recentFolders = defaults.stringArray(forKey: "recentFolders") ?? []
         bookmarks = defaults.stringArray(forKey: "bookmarks") ?? []
+        language = AppLanguage(rawValue: defaults.string(forKey: "language") ?? "") ?? .system
+        L10n.language = language
     }
 
     var ftpConfig: FTPConfig {
@@ -36,14 +44,16 @@ final class AppSettings: ObservableObject {
     }
 
     /// Ordner, die oft auf der PS4 gebraucht werden.
-    static let quickFolders: [(title: String, path: String)] = [
-        ("Pakete (/data/pkg)", "/data/pkg"),
-        ("Daten (/data)", "/data"),
-        ("USB 0 (/mnt/usb0)", "/mnt/usb0"),
-        ("USB 1 (/mnt/usb1)", "/mnt/usb1"),
-        ("Installierte Apps (/user/app)", "/user/app"),
-        ("Hauptverzeichnis (/)", "/")
-    ]
+    static var quickFolders: [(title: String, path: String)] {
+        [
+            (tr("Pakete (/data/pkg)"), "/data/pkg"),
+            (tr("Daten (/data)"), "/data"),
+            ("USB 0 (/mnt/usb0)", "/mnt/usb0"),
+            ("USB 1 (/mnt/usb1)", "/mnt/usb1"),
+            (tr("Installierte Apps (/user/app)"), "/user/app"),
+            (tr("Hauptverzeichnis (/)"), "/")
+        ]
+    }
 
     func rememberFolder(_ path: String) {
         var list = recentFolders.filter { $0 != path }

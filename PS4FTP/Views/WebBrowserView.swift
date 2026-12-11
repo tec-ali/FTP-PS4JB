@@ -253,19 +253,19 @@ struct WebBrowserView: View {
         .sheet(item: $state.pendingDownload) { download in
             DownloadSheet(download: download, onTransferStarted: onTransferStarted)
         }
-        .alert("Download-Link einfügen", isPresented: $showPasteLink) {
-            TextField("https://…/datei.pkg", text: $pastedLink)
+        .alert(tr("Download-Link einfügen"), isPresented: $showPasteLink) {
+            TextField(tr("https://…/datei.pkg"), text: $pastedLink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            Button("Abbrechen", role: .cancel) {}
-            Button("Weiter") {
+            Button(tr("Abbrechen"), role: .cancel) {}
+            Button(tr("Weiter")) {
                 if let url = URL(string: pastedLink.trimmingCharacters(in: .whitespacesAndNewlines)),
                    url.scheme?.hasPrefix("http") == true {
                     state.offerDownload(url: url)
                 }
             }
         } message: {
-            Text("Die Datei wird direkt auf die PS4 übertragen.")
+            Text(tr("Die Datei wird direkt auf die PS4 übertragen."))
         }
     }
 
@@ -273,7 +273,7 @@ struct WebBrowserView: View {
         HStack(spacing: 8) {
             Image(systemName: state.webView.url?.scheme == "https" ? "lock.fill" : "globe")
                 .foregroundStyle(.secondary)
-            TextField("Adresse oder Suche", text: $state.addressText)
+            TextField(tr("Adresse oder Suche"), text: $state.addressText)
                 .keyboardType(.webSearch)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -308,10 +308,10 @@ struct WebBrowserView: View {
                         settings.bookmarks.append(url)
                     }
                 } label: {
-                    Label("Lesezeichen hinzufügen", systemImage: "bookmark")
+                    Label(tr("Lesezeichen hinzufügen"), systemImage: "bookmark")
                 }
                 if !settings.bookmarks.isEmpty {
-                    Section("Lesezeichen") {
+                    Section(tr("Lesezeichen")) {
                         ForEach(settings.bookmarks, id: \.self) { bookmark in
                             Button(bookmark) { state.load(bookmark) }
                         }
@@ -357,15 +357,15 @@ struct DownloadSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Datei") {
-                    TextField("Dateiname", text: $fileName)
+                Section(tr("Datei")) {
+                    TextField(tr("Dateiname"), text: $fileName)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     if let size = download.expectedSize {
-                        LabeledContent("Größe", value: Format.bytes(size))
+                        LabeledContent(tr("Größe"), value: Format.bytes(size))
                     }
                     if let host = download.request.url?.host {
-                        LabeledContent("Quelle", value: host)
+                        LabeledContent(tr("Quelle"), value: host)
                     }
                 }
 
@@ -375,7 +375,7 @@ struct DownloadSheet: View {
                             install()
                         } label: {
                             HStack {
-                                Label("Direkt auf der PS4 installieren", systemImage: "shippingbox.and.arrow.backward")
+                                Label(tr("Direkt auf der PS4 installieren"), systemImage: "shippingbox.and.arrow.backward")
                                     .font(.headline)
                                 if installing {
                                     Spacer()
@@ -390,9 +390,9 @@ struct DownloadSheet: View {
                                 .foregroundStyle(installFailed ? .red : .green)
                         }
                     } header: {
-                        Text("Empfohlen")
+                        Text(tr("Empfohlen"))
                     } footer: {
-                        Text("Nutzt den „Remote Package Installer“ auf der PS4 (Port \(String(settings.installerPort))). Die App muss auf der PS4 geöffnet sein. Die PS4 lädt und installiert das Paket selbst – über dein Handy läuft dabei nichts. Klappt nur bei Links ohne Anmeldung/Cookies; sonst den FTP-Weg unten nutzen.")
+                        Text(tr("Nutzt den „Remote Package Installer“ auf der PS4 (Port %@). Die App muss auf der PS4 geöffnet sein. Die PS4 lädt und installiert das Paket selbst – über dein Handy läuft dabei nichts. Klappt nur bei Links ohne Anmeldung/Cookies; sonst den FTP-Weg unten nutzen.", String(settings.installerPort)))
                     }
                 }
 
@@ -404,7 +404,7 @@ struct DownloadSheet: View {
                             Label(folder, systemImage: "folder.fill")
                                 .foregroundStyle(.primary)
                             Spacer()
-                            Text("Ändern")
+                            Text(tr("Ändern"))
                         }
                     }
                     if !settings.recentFolders.isEmpty {
@@ -420,7 +420,7 @@ struct DownloadSheet: View {
                         }
                     }
                 } header: {
-                    Text("Zielordner auf der PS4")
+                    Text(tr("Zielordner auf der PS4"))
                 }
 
                 Section {
@@ -432,22 +432,22 @@ struct DownloadSheet: View {
                         dismiss()
                         onTransferStarted()
                     } label: {
-                        Label("Per FTP direkt auf die PS4 laden", systemImage: "arrow.down.to.line.circle.fill")
+                        Label(tr("Per FTP direkt auf die PS4 laden"), systemImage: "arrow.down.to.line.circle.fill")
                     }
                     .disabled(fileName.isEmpty || folder.isEmpty)
                 } footer: {
-                    Text("Die Datei wird aus dem Internet gelesen und gleichzeitig per FTP in den Zielordner geschrieben – nichts wird auf dem Handy gespeichert. Danach liegt die Datei nur auf der PS4. Lass die App dabei geöffnet.")
+                    Text(tr("Die Datei wird aus dem Internet gelesen und gleichzeitig per FTP in den Zielordner geschrieben – nichts wird auf dem Handy gespeichert. Danach liegt die Datei nur auf der PS4. Lass die App dabei geöffnet."))
                 }
             }
-            .navigationTitle("Auf PS4 laden")
+            .navigationTitle(tr("Auf PS4 laden"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
+                    Button(tr("Abbrechen")) { dismiss() }
                 }
             }
             .sheet(isPresented: $showFolderPicker) {
-                FolderPickerView(title: "Zielordner", startPath: folder) { selected in
+                FolderPickerView(title: tr("Zielordner"), startPath: folder) { selected in
                     folder = selected
                 }
             }
@@ -469,7 +469,7 @@ struct DownloadSheet: View {
                                                                host: settings.ftpConfig.host,
                                                                port: settings.installerPort)
                 installFailed = false
-                installMessage = "Installation gestartet\(result.title.map { ": \($0)" } ?? "") – Fortschritt in den PS4-Benachrichtigungen."
+                installMessage = tr("Installation gestartet%@ – Fortschritt in den PS4-Benachrichtigungen.", result.title.map { ": \($0)" } ?? "")
             } catch {
                 installFailed = true
                 installMessage = error.localizedDescription

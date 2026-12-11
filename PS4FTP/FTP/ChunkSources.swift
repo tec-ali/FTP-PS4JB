@@ -68,7 +68,7 @@ final class HTTPChunkSource: ChunkSource {
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             bytes.task.cancel()
             throw URLError(.badServerResponse, userInfo: [
-                NSLocalizedDescriptionKey: "Download fehlgeschlagen (HTTP \(http.statusCode))."
+                NSLocalizedDescriptionKey: tr("Download fehlgeschlagen (HTTP %@).", String(http.statusCode))
             ])
         }
         return HTTPChunkSource(bytes: bytes, response: response, chunkSize: chunkSize)

@@ -24,25 +24,25 @@ enum FTPError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .connectionFailed(let msg):
-            return "Verbindung fehlgeschlagen: \(msg)"
+            return tr("Verbindung fehlgeschlagen: %@", msg)
         case .timeout:
-            return "Zeitüberschreitung – keine Antwort von der PS4. Prüfe: lokales Netzwerk für PS4 FTP erlaubt (iPhone-Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk), PS4 an (nicht Ruhemodus), FTP-Server in GoldHEN aktiv, IP und Port richtig."
+            return tr("Zeitüberschreitung – keine Antwort von der PS4. Prüfe: lokales Netzwerk für PS4 FTP erlaubt (iPhone-Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk), PS4 an (nicht Ruhemodus), FTP-Server in GoldHEN aktiv, IP und Port richtig.")
         case .localNetworkDenied:
-            return "Kein Zugriff aufs lokale Netzwerk. Erlaube ihn unter iPhone-Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk → PS4 FTP und versuche es erneut."
+            return tr("Kein Zugriff aufs lokale Netzwerk. Erlaube ihn unter iPhone-Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk → PS4 FTP und versuche es erneut.")
         case .connectionRefused(let port):
-            return "Die PS4 ist erreichbar, aber auf Port \(port) läuft kein FTP-Server. Starte den FTP-Server (GoldHEN → Einstellungen → Server → FTP) oder prüfe den Port."
+            return tr("Die PS4 ist erreichbar, aber auf Port %@ läuft kein FTP-Server. Starte den FTP-Server (GoldHEN → Einstellungen → Server → FTP) oder prüfe den Port.", String(port))
         case .hostUnreachable(let host):
-            return "Die PS4 (\(host)) ist im Netzwerk nicht erreichbar. Ist sie eingeschaltet (nicht im Ruhemodus), im selben WLAN und stimmt die IP?"
+            return tr("Die PS4 (%@) ist im Netzwerk nicht erreichbar. Ist sie eingeschaltet (nicht im Ruhemodus), im selben WLAN und stimmt die IP?", host)
         case .disconnected:
-            return "Die Verbindung wurde getrennt."
+            return tr("Die Verbindung wurde getrennt.")
         case .loginFailed(let msg):
-            return "Anmeldung fehlgeschlagen: \(msg)"
+            return tr("Anmeldung fehlgeschlagen: %@", msg)
         case .unexpectedReply(let command, let code, let message):
-            return "Server-Antwort auf \(command): \(code) \(message)"
+            return tr("Server-Antwort auf %@: %@", command, "\(code) \(message)")
         case .invalidReply(let line):
-            return "Ungültige Server-Antwort: \(line)"
+            return tr("Ungültige Server-Antwort: %@", line)
         case .invalidPassiveReply(let line):
-            return "Passiv-Modus nicht möglich: \(line)"
+            return tr("Passiv-Modus nicht möglich: %@", line)
         }
     }
 
@@ -226,7 +226,7 @@ actor FTPSession {
             try await conn.start()
             let greeting = try await readReply()
             guard greeting.isSuccess else {
-                throw FTPError.unexpectedReply(command: "Begrüßung", code: greeting.code, message: greeting.message)
+                throw FTPError.unexpectedReply(command: tr("Begrüßung"), code: greeting.code, message: greeting.message)
             }
             let user = config.username.isEmpty ? "anonymous" : config.username
             var reply = try await sendCommand("USER \(user)")

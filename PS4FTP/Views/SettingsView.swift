@@ -13,33 +13,33 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    LabeledContent("IP-Adresse") {
+                    LabeledContent(tr("IP-Adresse")) {
                         TextField("192.168.1.50", text: $settings.host)
                             .keyboardType(.numbersAndPunctuation)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .multilineTextAlignment(.trailing)
                     }
-                    LabeledContent("FTP-Port") {
+                    LabeledContent(tr("FTP-Port")) {
                         TextField("2121", value: $settings.port, format: .number.grouping(.never))
                             .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
                     }
-                    LabeledContent("Benutzer") {
-                        TextField("anonymous", text: $settings.username)
+                    LabeledContent(tr("Benutzer")) {
+                        TextField(tr("anonymous"), text: $settings.username)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .multilineTextAlignment(.trailing)
                     }
-                    LabeledContent("Passwort") {
-                        SecureField("leer", text: $settings.password)
+                    LabeledContent(tr("Passwort")) {
+                        SecureField(tr("leer"), text: $settings.password)
                             .multilineTextAlignment(.trailing)
                     }
                     Button {
                         test()
                     } label: {
                         HStack {
-                            Text("Verbindung testen")
+                            Text(tr("Verbindung testen"))
                             if testing {
                                 Spacer()
                                 ProgressView()
@@ -53,61 +53,96 @@ struct SettingsView: View {
                             .foregroundStyle(testFailed ? .red : .green)
                     }
                 } header: {
-                    Text("PS4 FTP-Server")
+                    Text(tr("PS4 FTP-Server"))
                 } footer: {
-                    Text("GoldHEN-FTP nutzt Port 2121, manche Payloads 1337. Die IP findest du auf der PS4 unter Einstellungen → Netzwerk → Verbindungsstatus anzeigen. iPhone und PS4 müssen im selben WLAN sein.")
+                    Text(tr("GoldHEN-FTP nutzt Port 2121, manche Payloads 1337. Die IP findest du auf der PS4 unter Einstellungen → Netzwerk → Verbindungsstatus anzeigen. iPhone und PS4 müssen im selben WLAN sein."))
                 }
 
                 Section {
                     Button {
                         showFolderPicker = true
                     } label: {
-                        LabeledContent("Standard-Zielordner", value: settings.defaultFolder)
+                        LabeledContent(tr("Standard-Zielordner"), value: settings.defaultFolder)
                     }
                     .foregroundStyle(.primary)
                     if !settings.recentFolders.isEmpty {
-                        Button("Verlauf der Zielordner löschen", role: .destructive) {
+                        Button(tr("Verlauf der Zielordner löschen"), role: .destructive) {
                             settings.recentFolders = []
                         }
                     }
                 } header: {
-                    Text("Ziel")
+                    Text(tr("Ziel"))
                 } footer: {
-                    Text("Pakete (.pkg) werden standardmäßig nach /data/pkg geladen. Von dort kannst du sie z. B. mit dem GoldHEN Package Installer installieren.")
+                    Text(tr("Pakete (.pkg) werden standardmäßig nach /data/pkg geladen. Von dort kannst du sie z. B. mit dem GoldHEN Package Installer installieren."))
                 }
 
                 Section {
-                    LabeledContent("Startseite") {
-                        TextField("https://…", text: $settings.homePage)
+                    LabeledContent(tr("Startseite")) {
+                        TextField(tr("https://…"), text: $settings.homePage)
                             .keyboardType(.URL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .multilineTextAlignment(.trailing)
                     }
                     if !settings.bookmarks.isEmpty {
-                        NavigationLink("Lesezeichen (\(settings.bookmarks.count))") {
+                        NavigationLink(tr("Lesezeichen (%d)", settings.bookmarks.count)) {
                             BookmarksView()
                         }
                     }
                 } header: {
-                    Text("Browser")
+                    Text(tr("Browser"))
                 }
 
                 Section {
-                    LabeledContent("Port") {
+                    LabeledContent(tr("Port")) {
                         TextField("12800", value: $settings.installerPort, format: .number.grouping(.never))
                             .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
                     }
                 } header: {
-                    Text("Remote Package Installer")
+                    Text(tr("Remote Package Installer"))
                 } footer: {
-                    Text("Optional: Damit kann die PS4 Pakete direkt aus dem Browser installieren (App „Remote Package Installer“ muss auf der PS4 laufen).")
+                    Text(tr("Optional: Damit kann die PS4 Pakete direkt aus dem Browser installieren (App „Remote Package Installer“ muss auf der PS4 laufen)."))
+                }
+
+                Section {
+                    Picker(tr("Sprache"), selection: $settings.language) {
+                        ForEach(AppLanguage.allCases) { lang in
+                            Text(lang.displayName).tag(lang)
+                        }
+                    }
+                } header: {
+                    Text(tr("Sprache"))
+                }
+
+                Section {
+                    VStack(spacing: 6) {
+                        Image(systemName: "gamecontroller.fill")
+                            .font(.largeTitle)
+                            .foregroundStyle(Color.accentColor)
+                        Text("PS4 FTP")
+                            .font(.title2.bold())
+                        Text(tr("Entwickelt von"))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Text(AppInfo.author)
+                            .font(.title3.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    LabeledContent(tr("Version"), value: AppInfo.version)
+                    Link(destination: AppInfo.authorURL) {
+                        Label("GitHub – \(AppInfo.author)", systemImage: "link")
+                    }
+                } header: {
+                    Text(tr("Über"))
+                } footer: {
+                    Text("© \(AppInfo.year) \(AppInfo.author)")
                 }
             }
-            .navigationTitle("Einstellungen")
+            .navigationTitle(tr("Einstellungen"))
             .sheet(isPresented: $showFolderPicker) {
-                FolderPickerView(title: "Standard-Zielordner", startPath: settings.defaultFolder) { folder in
+                FolderPickerView(title: tr("Standard-Zielordner"), startPath: settings.defaultFolder) { folder in
                     settings.defaultFolder = folder
                 }
             }
@@ -122,7 +157,7 @@ struct SettingsView: View {
             do {
                 let count = try await browser.testConnection()
                 testFailed = false
-                testResult = "Verbunden ✓ – \(count) Einträge im Hauptverzeichnis."
+                testResult = tr("Verbunden ✓ – %d Einträge im Hauptverzeichnis.", count)
             } catch {
                 testFailed = true
                 testResult = error.localizedDescription
@@ -139,7 +174,19 @@ private struct BookmarksView: View {
             ForEach(settings.bookmarks, id: \.self) { Text($0).lineLimit(2) }
                 .onDelete { settings.bookmarks.remove(atOffsets: $0) }
         }
-        .navigationTitle("Lesezeichen")
+        .navigationTitle(tr("Lesezeichen"))
         .toolbar { EditButton() }
+    }
+}
+
+enum AppInfo {
+    static let author = "tec-ali"
+    static let authorURL = URL(string: "https://github.com/tec-ali")!
+    static let year = "2026"
+
+    static var version: String {
+        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        return "\(short) (\(build))"
     }
 }
