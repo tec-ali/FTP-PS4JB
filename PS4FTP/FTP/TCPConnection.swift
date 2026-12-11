@@ -30,6 +30,8 @@ final class TCPConnection {
     private let queue: DispatchQueue
     private let hostName: String
     private let portNumber: UInt16
+    /// Gegenseite hat die Verbindung geschlossen – weitere Lesevorgänge liefern `nil`.
+    private var reachedEOF = false
 
     init(host: String, port: UInt16) {
         let tcp = NWProtocolTCP.Options()
@@ -135,8 +137,9 @@ final class TCPConnection {
 
     /// Liest Daten. Gibt `nil` zurück, wenn die Gegenseite die Verbindung geschlossen hat.
     func receive(maxLength: Int = 256 * 1024, timeout: TimeInterval? = 30) async throws -> Data? {
+        if reachedEOF { return nil }
         while true {
-            let result: Data? = try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Data?, Error>) in
+            let (result, complete): (Data?, Bool) = try await withCheckedThrowingContinuation { (cont: CheckedContinuation<(Data?, Bool), Error>) in
                 let once = RunOnce()
                 var timer: DispatchWorkItem?
                 if let timeout {
@@ -151,19 +154,26 @@ final class TCPConnection {
                     timer?.cancel()
                     once.run {
                         if let data, !data.isEmpty {
-                            cont.resume(returning: data)
+                            cont.resume(returning: (data, isComplete))
                         } else if isComplete {
-                            cont.resume(returning: nil)
+                            cont.resume(returning: (nil, true))
                         } else if let error {
-                            cont.resume(throwing: FTPError.connectionFailed(error.localizedDescription))
+                            // Die PS4 schließt Datenverbindungen nach dem Senden. iOS meldet das
+                            // teils als ENODATA (96) oder ECONNRESET statt als normales Ende.
+                            if case .posix(let code) = error, code == .ENODATA || code == .ECONNRESET {
+                                cont.resume(returning: (nil, true))
+                            } else {
+                                cont.resume(throwing: FTPError.connectionFailed(error.localizedDescription))
+                            }
                         } else {
-                            cont.resume(returning: Data())
+                            cont.resume(returning: (Data(), false))
                         }
                     }
                 }
             }
-            if let result, result.isEmpty { continue }
-            return result
+            if complete { reachedEOF = true }
+            if let result, !result.isEmpty { return result }
+            if complete { return nil }
         }
     }
 
