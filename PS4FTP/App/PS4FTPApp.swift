@@ -40,28 +40,30 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $tab) {
             RemoteBrowserView()
-                .tabItem { Label("PS4-Dateien", systemImage: "externaldrive.connected.to.line.below") }
+                .tabItem { Label(tr("PS4-Dateien"), systemImage: "externaldrive.connected.to.line.below") }
                 .tag(Tab.files)
 
             WebBrowserView(onTransferStarted: { tab = .transfers })
-                .tabItem { Label("Browser", systemImage: "safari") }
+                .tabItem { Label(tr("Browser"), systemImage: "safari") }
                 .tag(Tab.web)
 
             TransfersView()
-                .tabItem { Label("Übertragungen", systemImage: "arrow.up.arrow.down.circle") }
+                .tabItem { Label(tr("Übertragungen"), systemImage: "arrow.up.arrow.down.circle") }
                 .badge(transfers.activeCount)
                 .tag(Tab.transfers)
 
             SettingsView()
-                .tabItem { Label("Einstellungen", systemImage: "gearshape") }
+                .tabItem { Label(tr("Einstellungen"), systemImage: "gearshape") }
                 .tag(Tab.settings)
         }
+        // Bei Sprachwechsel die Oberfläche neu aufbauen
+        .id(settings.language)
         .onOpenURL { url in
             guard url.isFileURL else { return }
             incoming = IncomingFile(url: url)
         }
         .sheet(item: $incoming) { file in
-            FolderPickerView(title: "Ziel für \(file.url.lastPathComponent)",
+            FolderPickerView(title: tr("Ziel für %@", file.url.lastPathComponent),
                              startPath: settings.defaultFolder) { folder in
                 let inInbox = file.url.path.contains("/Inbox/")
                 transfers.uploadLocalFiles([file.url], to: folder, deleteAfter: inInbox)

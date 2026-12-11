@@ -13,7 +13,7 @@ enum RemoteInstaller {
 
         var errorDescription: String? {
             switch self {
-            case .rejected(let msg): return "Die PS4 hat die Installation abgelehnt: \(msg)"
+            case .rejected(let msg): return tr("Die PS4 hat die Installation abgelehnt: %@", msg)
             }
         }
     }
@@ -36,7 +36,7 @@ enum RemoteInstaller {
         let status = json?["status"] as? String
         guard status == "success" else {
             let text = String(decoding: data, as: UTF8.self)
-            throw InstallerError.rejected(text.isEmpty ? "keine Antwort" : text)
+            throw InstallerError.rejected(text.isEmpty ? tr("keine Antwort") : text)
         }
         return Result(taskId: json?["task_id"] as? Int, title: json?["title"] as? String)
     }

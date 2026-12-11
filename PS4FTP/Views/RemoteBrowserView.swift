@@ -53,7 +53,7 @@ struct DirectoryView: View {
     var body: some View {
         List {
             if path == "/" {
-                Section("Schnellzugriff") {
+                Section(tr("Schnellzugriff")) {
                     ForEach(AppSettings.quickFolders, id: \.path) { folder in
                         if folder.path != "/" {
                             Button {
@@ -69,18 +69,18 @@ struct DirectoryView: View {
             Section {
                 if let errorMessage {
                     VStack(alignment: .leading, spacing: 8) {
-                        Label("Fehler", systemImage: "exclamationmark.triangle")
+                        Label(tr("Fehler"), systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.red)
                             .font(.headline)
                         Text(errorMessage).font(.callout)
-                        Text("PS4: \(settings.host):\(String(settings.port)) – prüfe die Einstellungen und ob der FTP-Server (z. B. GoldHEN) läuft.")
+                        Text(tr("PS4: %@ – prüfe die Einstellungen und ob der FTP-Server (z. B. GoldHEN) läuft.", "\(settings.host):\(String(settings.port))"))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
-                        Button("Erneut versuchen") { Task { await load() } }
+                        Button(tr("Erneut versuchen")) { Task { await load() } }
                     }
                     .padding(.vertical, 4)
                 } else if items.isEmpty && !isLoading {
-                    Text("Ordner ist leer").foregroundStyle(.secondary)
+                    Text(tr("Ordner ist leer")).foregroundStyle(.secondary)
                 }
 
                 ForEach(items) { item in
@@ -88,13 +88,19 @@ struct DirectoryView: View {
                 }
             } header: {
                 Text(path)
+            } footer: {
+                if path == "/" {
+                    Text("PS4 FTP · \(tr("Entwickelt von")) \(AppInfo.author)")
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 12)
+                }
             }
         }
         .listStyle(.insetGrouped)
         .navigationTitle(title)
         .overlay {
             if isLoading && items.isEmpty {
-                ProgressView("Lade …")
+                ProgressView(tr("Lade …"))
             }
         }
         .overlay(alignment: .bottom) {
@@ -123,31 +129,31 @@ struct DirectoryView: View {
             }
         }
         .confirmationDialog(
-            pendingDelete.map { "„\($0.name)“ löschen?" } ?? "",
+            pendingDelete.map { tr("„%@“ löschen?", $0.name) } ?? "",
             isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
             titleVisibility: .visible,
             presenting: pendingDelete
         ) { item in
-            Button(item.isDirectory ? "Ordner und Inhalt löschen" : "Datei löschen", role: .destructive) {
+            Button(item.isDirectory ? tr("Ordner und Inhalt löschen") : tr("Datei löschen"), role: .destructive) {
                 delete(item)
             }
         } message: { item in
             Text(item.isDirectory
-                 ? "Der Ordner wird mit allen Unterordnern und Dateien von der PS4 gelöscht. Systemordner nicht löschen!"
-                 : "Die Datei wird endgültig von der PS4 gelöscht.")
+                 ? tr("Der Ordner wird mit allen Unterordnern und Dateien von der PS4 gelöscht. Systemordner nicht löschen!")
+                 : tr("Die Datei wird endgültig von der PS4 gelöscht."))
         }
-        .alert("Neuer Ordner", isPresented: $showNewFolder) {
-            TextField("Name", text: $newFolderName)
-            Button("Abbrechen", role: .cancel) { newFolderName = "" }
-            Button("Erstellen") { createFolder() }
+        .alert(tr("Neuer Ordner"), isPresented: $showNewFolder) {
+            TextField(tr("Name"), text: $newFolderName)
+            Button(tr("Abbrechen"), role: .cancel) { newFolderName = "" }
+            Button(tr("Erstellen")) { createFolder() }
         }
-        .alert("Umbenennen", isPresented: Binding(get: { renameItem != nil }, set: { if !$0 { renameItem = nil } })) {
-            TextField("Neuer Name", text: $renameText)
-            Button("Abbrechen", role: .cancel) { renameItem = nil }
-            Button("Umbenennen") { rename() }
+        .alert(tr("Umbenennen"), isPresented: Binding(get: { renameItem != nil }, set: { if !$0 { renameItem = nil } })) {
+            TextField(tr("Neuer Name"), text: $renameText)
+            Button(tr("Abbrechen"), role: .cancel) { renameItem = nil }
+            Button(tr("Umbenennen")) { rename() }
         }
-        .alert("Fehler", isPresented: Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } })) {
-            Button("OK", role: .cancel) {}
+        .alert(tr("Fehler"), isPresented: Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } })) {
+            Button(tr("OK"), role: .cancel) {}
         } message: {
             Text(actionError ?? "")
         }
@@ -170,13 +176,13 @@ struct DirectoryView: View {
             Button(role: .destructive) {
                 pendingDelete = item
             } label: {
-                Label("Löschen", systemImage: "trash")
+                Label(tr("Löschen"), systemImage: "trash")
             }
             Button {
                 renameText = item.name
                 renameItem = item
             } label: {
-                Label("Umbenennen", systemImage: "pencil")
+                Label(tr("Umbenennen"), systemImage: "pencil")
             }
             .tint(.orange)
         }
@@ -185,19 +191,19 @@ struct DirectoryView: View {
                 Button {
                     settings.defaultFolder = item.path
                 } label: {
-                    Label("Als Standard-Zielordner", systemImage: "target")
+                    Label(tr("Als Standard-Zielordner"), systemImage: "target")
                 }
             }
             Button {
                 renameText = item.name
                 renameItem = item
             } label: {
-                Label("Umbenennen", systemImage: "pencil")
+                Label(tr("Umbenennen"), systemImage: "pencil")
             }
             Button(role: .destructive) {
                 pendingDelete = item
             } label: {
-                Label("Löschen", systemImage: "trash")
+                Label(tr("Löschen"), systemImage: "trash")
             }
         }
     }
@@ -211,24 +217,24 @@ struct DirectoryView: View {
                 Button {
                     showImporter = true
                 } label: {
-                    Label("Dateien vom iPhone hierher hochladen", systemImage: "square.and.arrow.up")
+                    Label(tr("Dateien vom iPhone hierher hochladen"), systemImage: "square.and.arrow.up")
                 }
                 Button {
                     newFolderName = ""
                     showNewFolder = true
                 } label: {
-                    Label("Neuer Ordner", systemImage: "folder.badge.plus")
+                    Label(tr("Neuer Ordner"), systemImage: "folder.badge.plus")
                 }
                 Button {
                     settings.defaultFolder = path
                 } label: {
-                    Label("Diesen Ordner als Standard-Ziel", systemImage: "target")
+                    Label(tr("Diesen Ordner als Standard-Ziel"), systemImage: "target")
                 }
                 Divider()
                 Button {
                     navigationPath = navigationStack(for: settings.defaultFolder)
                 } label: {
-                    Label("Zum Standard-Ziel (\(settings.defaultFolder))", systemImage: "arrow.right.circle")
+                    Label(tr("Zum Standard-Ziel (%@)", settings.defaultFolder), systemImage: "arrow.right.circle")
                 }
             } label: {
                 Image(systemName: "plus.circle")
@@ -253,7 +259,7 @@ struct DirectoryView: View {
     }
 
     private func delete(_ item: FTPItem) {
-        busyMessage = "Lösche \(item.name) …"
+        busyMessage = tr("Lösche %@ …", item.name)
         Task {
             defer { busyMessage = nil }
             do {

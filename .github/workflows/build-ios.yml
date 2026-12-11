@@ -61,8 +61,8 @@ jobs:
           name: PS4 FTP ${{ github.ref_name }}
           files: PS4FTP-unsigned.ipa
           body: |
-            Unsignierte iOS-App (iOS 16+).
+            Unsigned iOS app (iOS 16+), available in English and German. Made by **tec-ali**.
 
-            **Installation:** `PS4FTP-unsigned.ipa` herunterladen und mit AltStore, Sideloadly oder TrollStore auf dem iPhone installieren.
+            **Install:** download `PS4FTP-unsigned.ipa` and install it on your iPhone with AltStore, Sideloadly or TrollStore.
 
-            **Einrichtung:** Auf der PS4 den FTP-Server starten (GoldHEN, Port 2121). In der App unter Einstellungen die IP der PS4 eintragen und „Verbindung testen“ tippen. Den Zugriff aufs lokale Netzwerk erlauben.
+            **Setup:** start the FTP server on the PS4 (GoldHEN, port 2121). In the app, enter the PS4's IP under Settings, tap "Test connection" and allow access to the local network.

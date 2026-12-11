@@ -11,9 +11,9 @@ struct TransfersView: View {
                         Image(systemName: "tray")
                             .font(.largeTitle)
                             .foregroundStyle(.secondary)
-                        Text("Keine Übertragungen")
+                        Text(tr("Keine Übertragungen"))
                             .font(.headline)
-                        Text("Lade Dateien im Tab „PS4-Dateien“ hoch oder starte einen Download im Browser.")
+                        Text(tr("Lade Dateien im Tab „PS4-Dateien“ hoch oder starte einen Download im Browser."))
                             .font(.callout)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
@@ -26,17 +26,17 @@ struct TransfersView: View {
                     TransferRow(item: item)
                         .swipeActions {
                             if item.state.isActive {
-                                Button("Abbrechen", role: .destructive) { transfers.cancel(item) }
+                                Button(tr("Abbrechen"), role: .destructive) { transfers.cancel(item) }
                             } else {
-                                Button("Entfernen", role: .destructive) { transfers.remove(item) }
+                                Button(tr("Entfernen"), role: .destructive) { transfers.remove(item) }
                             }
                         }
                 }
             }
-            .navigationTitle("Übertragungen")
+            .navigationTitle(tr("Übertragungen"))
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Aufräumen") { transfers.clearFinished() }
+                    Button(tr("Aufräumen")) { transfers.clearFinished() }
                         .disabled(transfers.items.allSatisfy { $0.state.isActive })
                 }
             }
@@ -66,7 +66,7 @@ private struct TransferRow: View {
 
             switch item.state {
             case .waiting:
-                Text("Wartet …").font(.caption).foregroundStyle(.secondary)
+                Text(tr("Wartet …")).font(.caption).foregroundStyle(.secondary)
             case .running:
                 if let fraction = item.fraction {
                     ProgressView(value: fraction)
@@ -81,7 +81,7 @@ private struct TransferRow: View {
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
             case .finished:
-                Label("Fertig – \(Format.bytes(item.transferredBytes))", systemImage: "checkmark.circle.fill")
+                Label(tr("Fertig – %@", Format.bytes(item.transferredBytes)), systemImage: "checkmark.circle.fill")
                     .font(.caption)
                     .foregroundStyle(.green)
             case .failed(let message):
@@ -89,7 +89,7 @@ private struct TransferRow: View {
                     .font(.caption)
                     .foregroundStyle(.red)
             case .cancelled:
-                Label("Abgebrochen", systemImage: "stop.circle")
+                Label(tr("Abgebrochen"), systemImage: "stop.circle")
                     .font(.caption)
                     .foregroundStyle(.orange)
             }

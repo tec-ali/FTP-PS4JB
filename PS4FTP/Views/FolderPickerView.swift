@@ -18,7 +18,7 @@ struct FolderPickerView: View {
                 }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Abbrechen") { dismiss() }
+                        Button(tr("Abbrechen")) { dismiss() }
                     }
                 }
         }
@@ -50,7 +50,7 @@ private struct FolderPickerDirectory: View {
     var body: some View {
         List {
             if path == "/" {
-                Section("Schnellzugriff") {
+                Section(tr("Schnellzugriff")) {
                     ForEach(AppSettings.quickFolders.filter { $0.path != "/" }, id: \.path) { folder in
                         Button(folder.title) { navigationPath = navigationStack(for: folder.path) }
                     }
@@ -67,9 +67,9 @@ private struct FolderPickerDirectory: View {
             Section {
                 if let errorMessage {
                     Text(errorMessage).foregroundStyle(.red)
-                    Button("Erneut versuchen") { Task { await load() } }
+                    Button(tr("Erneut versuchen")) { Task { await load() } }
                 } else if folders.isEmpty && !isLoading {
-                    Text("Keine Unterordner").foregroundStyle(.secondary)
+                    Text(tr("Keine Unterordner")).foregroundStyle(.secondary)
                 }
                 ForEach(folders) { folder in
                     NavigationLink(value: folder.path) {
@@ -80,7 +80,7 @@ private struct FolderPickerDirectory: View {
                 Text(path)
             }
         }
-        .navigationTitle(path == "/" ? "Zielordner" : FTPPath.name(of: path))
+        .navigationTitle(path == "/" ? tr("Zielordner") : FTPPath.name(of: path))
         .navigationBarTitleDisplayMode(.inline)
         .overlay {
             if isLoading && folders.isEmpty { ProgressView() }
@@ -89,7 +89,7 @@ private struct FolderPickerDirectory: View {
             Button {
                 select(path)
             } label: {
-                Label("Hier speichern: \(path)", systemImage: "checkmark.circle.fill")
+                Label(tr("Hier speichern: %@", path), systemImage: "checkmark.circle.fill")
                     .frame(maxWidth: .infinity)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -109,10 +109,10 @@ private struct FolderPickerDirectory: View {
                 }
             }
         }
-        .alert("Neuer Ordner", isPresented: $showNewFolder) {
-            TextField("Name", text: $newFolderName)
-            Button("Abbrechen", role: .cancel) {}
-            Button("Erstellen") { createFolder() }
+        .alert(tr("Neuer Ordner"), isPresented: $showNewFolder) {
+            TextField(tr("Name"), text: $newFolderName)
+            Button(tr("Abbrechen"), role: .cancel) {}
+            Button(tr("Erstellen")) { createFolder() }
         }
         .task(id: "\(path)|\(browser.refreshToken)") { await load() }
         .refreshable { await load() }
